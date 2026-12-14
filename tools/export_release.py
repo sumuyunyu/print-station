@@ -5,7 +5,7 @@
 
 产出：
     release/v<版本>/                      组装好的目录（exe、说明、示例、version.json）
-    release/JXY-PrintStation-v<版本>-win64.zip
+    release/PrintStation-v<版本>-win64.zip
     release/v<版本>-privacy-check.md      隐私扫描报告（PASS 才建议发）
 
 刻意不打包：data/、dist/data/、.cache/、update/、build/、releases/、dist/*.log、
@@ -156,10 +156,10 @@ def iter_files(top):
 
 
 def write_usage(path, ver, repo):
-    text = u"""JXY 批量打印工作台 v%s
+    text = u"""批量打印工作台 v%s
 ======================================
 
-免安装，双击 JXY-PrintStation-v%s.exe 就能用。
+免安装，双击 PrintStation-v%s.exe 就能用。
 启动后浏览器会自动打开界面；用完点界面右上角「退出」。
 
 第一次打开 Windows 可能提示「已保护你的电脑」：
@@ -204,12 +204,12 @@ def main():
     exe = args.exe or os.path.join(ROOT, "dist", "批量打印工作台.exe")
     out = os.path.abspath(args.out)
     stage = os.path.join(out, "v%s" % ver)
-    exe_name = "JXY-PrintStation-v%s.exe" % ver
+    exe_name = "PrintStation-v%s.exe" % ver
 
     if not os.path.isfile(exe):
         print("找不到 exe：%s\n先跑一遍打包exe.bat" % exe)
         return 2
-    print("导出 %s v%s（%s）" % ("JXY-PrintStation", ver, date))
+    print("导出 %s v%s（%s）" % ("PrintStation", ver, date))
 
     # ---------------------------------------------------------- 1. 组装
     if os.path.isdir(stage):
@@ -236,7 +236,7 @@ def main():
         asset_url = "https://github.com/%s/releases/download/%s/%s" % (args.repo, tag, exe_name)
         page_url = "https://github.com/%s/releases/tag/%s" % (args.repo, tag)
     version_json = {
-        "code": "JXY-PrintStation",
+        "code": "PrintStation",
         "version": ver,
         "date": date,
         "notes": version_notes(ver),
@@ -326,7 +326,7 @@ def main():
 
     zip_path = ""
     if not args.no_zip:
-        zip_path = os.path.join(out, "JXY-PrintStation-v%s-win64.zip" % ver)
+        zip_path = os.path.join(out, "PrintStation-v%s-win64.zip" % ver)
         if os.path.exists(zip_path):
             os.remove(zip_path)
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:

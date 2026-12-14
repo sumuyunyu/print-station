@@ -41,8 +41,8 @@ except Exception:
 from engine import archive, convert, devmode, history, jobs, presets, printing, session, update  # noqa: E402
 
 # ---- 版本 ----
-APP_NAME = "JXY 批量打印工作台"
-APP_CODE = "JXY-PrintStation"
+APP_NAME = "批量打印工作台"
+APP_CODE = "PrintStation"
 APP_VERSION = "1.4.0"
 APP_DATE = "2026-12-14"
 APP_VERSION_TEXT = "%s v%s (%s)" % (APP_CODE, APP_VERSION, APP_DATE)

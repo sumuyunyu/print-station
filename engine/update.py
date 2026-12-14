@@ -26,7 +26,7 @@ import urllib.error
 import urllib.request
 import zipfile
 
-UA = "JXY-PrintStation-Updater/1.0"
+UA = "PrintStation-Updater/1.0"
 CHECK_INTERVAL = 6 * 3600          # 自动检查的最小间隔（秒）
 MAX_JSON = 2 * 1024 * 1024         # 元数据上限
 MAX_DOWNLOAD = 400 * 1024 * 1024   # 安装包上限
@@ -34,7 +34,7 @@ GITHUB_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 
 
 def parse_version(text):
-    """'v1.4.0' / 'JXY-PrintStation v1.4.0 (2026-12-14)' → (1, 4, 0)。"""
+    """'v1.4.0' / 'PrintStation v1.4.0 (2026-12-14)' → (1, 4, 0)。"""
     m = re.search(r"(\d+)\.(\d+)(?:\.(\d+))?", str(text or ""))
     if not m:
         return (0, 0, 0)

@@ -93,8 +93,8 @@
       ? "系统默认打印机：" + S.systemDefault
       : "未找到打印机";
     if (S.version) {
-      $("brandSub").textContent = "Batch Print Station · JXY v" + S.version;
-      document.title = "JXY 批量打印工作台 v" + S.version;
+      $("brandSub").textContent = "Batch Print Station · v" + S.version;
+      document.title = "批量打印工作台 v" + S.version;
     }
     applyPresetLayout();
     setHistBadge(d.historyCount);

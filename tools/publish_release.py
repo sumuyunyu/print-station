@@ -38,7 +38,7 @@ def release_notes(ver):
     text = read_text(os.path.join(ROOT, "VERSION.md"))
     m = re.search(r"^##\s*v?%s\b.*?$(.*?)(?=^##\s|\Z)" % re.escape(ver), text, re.S | re.M)
     body = (m.group(1) if m else "").strip()
-    head = "JXY 批量打印工作台 v%s\n\n" % ver
+    head = "批量打印工作台 v%s\n\n" % ver
     tail = ("\n\n---\n下载后解压即可用，无需安装。\n"
             "首次运行如遇 SmartScreen 提示，点「更多信息 → 仍要运行」。\n"
             "程序内置更新检查，之后的新版本会在界面右上角提示。\n")
@@ -71,8 +71,8 @@ def main():
     tag = "v%s" % ver
     stage = os.path.join(os.path.abspath(args.dir), tag)
 
-    exe = os.path.join(stage, "JXY-PrintStation-%s.exe" % tag)
-    zpath = os.path.join(os.path.abspath(args.dir), "JXY-PrintStation-%s-win64.zip" % tag)
+    exe = os.path.join(stage, "PrintStation-%s.exe" % tag)
+    zpath = os.path.join(os.path.abspath(args.dir), "PrintStation-%s-win64.zip" % tag)
     vjson = os.path.join(stage, "version.json")
     sums = os.path.join(stage, "SHA256SUMS.txt")
     missing = [p for p in (exe, vjson) if not os.path.isfile(p)]
@@ -108,7 +108,7 @@ def main():
     notes_file.write(release_notes(ver))
     notes_file.close()
 
-    title = "JXY-PrintStation v%s" % ver
+    title = "PrintStation v%s" % ver
     create = [gh, "release", "create", tag, "--repo", args.repo, "--title", title,
               "--notes-file", notes_file.name]
     if args.draft:
