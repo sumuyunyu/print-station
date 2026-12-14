@@ -92,23 +92,6 @@ print-station/
 
 自动检查在启动 2 秒后静默做一次，同一版本 6 小时内不重复请求，可在「更新设置」里关掉。下载会校验 sha256（GitHub 的 `digest` 或 version.json 里的 `sha256`），对不上直接丢弃。
 
-## 分发给别人 / 发布新版本
-
-```bash
-# 1. 生成干净的发行包（自带隐私扫描，不带 data/、日志、缓存）
-python tools/export_release.py --repo owner/repo
-
-# 2. 传到 GitHub Release（要装 gh CLI 并 gh auth login）
-python tools/publish_release.py --repo owner/repo
-```
-
-导出产物：
-
-| 文件 | 用途 |
-|---|---|
-| `release/JXY-PrintStation-v<版本>-win64.zip` | 给普通用户：exe + 使用说明 + 示例文件 |
-| `release/v<版本>/version.json` | 给自建更新源；GitHub 发布时也会作为附件上传 |
-| `release/v<版本>-privacy-check.md` | 隐私扫描报告，必须 PASS 再发 |
 
 ## 自检 / 排错
 
