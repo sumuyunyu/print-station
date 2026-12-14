@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>批量打印工作台</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">🖨</div>
+    <div>JXY 批量打印工作台<small id="brandSub">Batch Print Station · v1.4.0</small></div>
+  </div>
+  <div class="header-right">
+    <span><span class="dot"></span><span id="printerHint">正在连接…</span></span>
+    <button class="ver-btn" id="btnVersion" title="检查更新 / 关于版本">
+      <span id="verText">v1.4.0</span>
+      <span class="upd-dot" id="updDot" hidden></span>
+    </button>
+    <button class="ghost tiny" id="btnReload" title="重新读取打印机与预设">刷新</button>
+    <button class="ghost tiny" id="btnQuit" title="停止本地服务并关闭">退出</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab on" data-tab="work">📄 打印工作台</button>
+  <button class="tab" data-tab="history">🗂 打印日志 <span class="badge-count" id="histCount">0</span></button>
+  <div class="tab-info" id="tabHint"></div>
+</nav>
+
+<main id="mainWork">
+  <!-- 文件 -->
+  <section class="panel files-panel">
+    <div class="panel-head">
+      <div class="panel-title">待打印文件 <span class="badge-count" id="fileCount">0</span></div>
+      <div class="spacer"></div>
+      <button class="ghost tiny" id="btnClear">清空列表</button>
+    </div>
+
+    <div class="drop-zone">
+      <div class="dz-icon">📁</div>
+      <div class="dz-text">
+        <b>选择要打印的来源</b>
+        <span>支持 PDF · Word · Excel · PPT · 图片；可多选文件或整个文件夹，也能直接从桌面拖进来</span>
+      </div>
+      <div class="dz-actions">
+        <button id="btnDefaultDir" title="设置启动时自动载入的目录">📌 默认目录</button>
+        <button class="primary" id="btnBrowse">浏览文件 / 文件夹</button>
+        <button id="btnManual">粘贴路径</button>
+      </div>
+    </div>
+
+    <div class="manual-zone" id="manualZone" hidden>
+      <textarea id="manualPaths" spellcheck="false"
+        placeholder="每行一个路径，文件或文件夹都行，例如：&#10;D:\技术文档\2026 年度报告&#10;D:\合同\采购合同 A.pdf"></textarea>
+      <div class="manual-actions">
+        <label class="chk"><input type="checkbox" id="manualRecursive" checked> 文件夹包含子目录</label>
+        <span style="margin-left:auto"></span>
+        <button class="tiny" id="btnManualCancel">收起</button>
+        <button class="primary tiny" id="btnManualAdd">添加到列表</button>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <label class="chk"><input type="checkbox" id="chkAll"> 全选</label>
+      <label class="chk"><input type="checkbox" id="chkRecursive" checked> 包含子文件夹</label>
+      <button class="ghost tiny" id="btnRemove">移除选中</button>
+      <span id="scanInfo" style="margin-left:auto;"></span>
+      <button class="restore-btn" id="btnRestore" hidden
+        title="把上次关闭软件时的待打印清单原样恢复（含勾选状态与各自预设）">⟲ 恢复上次清单</button>
+    </div>
+
+    <div class="file-list" id="fileList">
+      <div class="empty" id="emptyHint" title="双击打开目录浏览">
+        <div class="big">🗂</div>
+        <div class="empty-main">双击这里打开目录浏览</div>
+        <div class="empty-sub">也可以把 PDF / Word / Excel / PPT / 图片直接拖进来，加入打印序列</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 预设 -->
+  <div class="panel-sizer" id="presetSizer" title="拖拽调整「打印预设」面板宽度，双击恢复默认"></div>
+
+  <aside class="panel presets-panel" id="presetsPanel">
+    <div class="panel-head">
+      <div class="panel-title">打印预设</div>
+      <div class="spacer"></div>
+      <button class="ghost tiny" id="btnCompact" title="紧凑显示：卡片变小，把空间让给文件列表">紧凑</button>
+      <button class="tiny" id="btnNewPreset">+ 新建</button>
+    </div>
+    <div class="preset-list" id="presetList"></div>
+  </aside>
+</main>
+
+<!-- 打印日志 -->
+<main id="mainHistory" class="history-main" hidden>
+  <section class="panel history-panel">
+    <div class="panel-head">
+      <div class="panel-title">打印日志 <span class="badge-count" id="histTotal">0</span></div>
+      <input type="search" id="histSearch" placeholder="搜索文件名 / 预设 / 打印机">
+      <select id="histFilter">
+        <option value="all">全部记录</option>
+        <option value="done">仅成功</option>
+        <option value="fail">仅有失败</option>
+        <option value="dry">仅演练</option>
+      </select>
+      <div class="spacer"></div>
+      <button class="ghost tiny" id="btnHistRefresh">刷新</button>
+      <button class="danger-ghost tiny" id="btnHistClear">清空日志</button>
+    </div>
+    <div class="history-list" id="historyList"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="summary" id="summary">
+    <b>尚未选择文件</b>
+    <div class="muted">先挑文件，再挑预设</div>
+  </div>
+  <div class="footer-actions">
+    <label class="chk" title="只做转换与排版校验，不向打印机发送作业">
+      <input type="checkbox" id="chkDryRun"> 演练模式
+    </label>
+    <button id="btnPreview">预览首页</button>
+    <button class="primary big" id="btnPrint">开始打印</button>
+  </div>
+</footer>
+
+<!-- 预设编辑 -->
+<dialog id="presetDlg">
+  <form method="dialog" id="presetForm">
+    <div class="dlg-head">✎ <span id="presetDlgTitle">编辑预设</span></div>
+    <div class="dlg-body">
+      <div class="form-grid">
+        <div class="field full">
+          <label>预设名称</label>
+          <input type="text" id="fName" placeholder="例如：A4 黑白 双面 · 2 份" maxlength="40">
+        </div>
+        <div class="field full">
+          <label>打印机</label>
+          <select id="fPrinter"></select>
+          <div class="hint" id="printerCapsHint"></div>
+        </div>
+        <div class="field">
+          <label>纸张 <button type="button" class="linkbtn" id="btnPaperManage">管理纸张</button></label>
+          <select id="fPaper"></select>
+          <div class="hint" id="paperHint"></div>
+        </div>
+          <div class="field">
+            <label>方向</label>
+            <div class="seg" id="fOrientation">
+              <button type="button" data-v="portrait" class="on">纵向</button>
+              <button type="button" data-v="landscape">横向</button>
+              <button type="button" data-v="auto" title="按每页内容的长短边自动选方向，横图用横向纸">自动</button>
+            </div>
+          </div>
+        <div class="field">
+          <label>双面</label>
+          <div class="seg" id="fDuplex">
+            <button type="button" data-v="simplex" class="on">单面</button>
+            <button type="button" data-v="long">长边</button>
+            <button type="button" data-v="short">短边</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>颜色</label>
+          <div class="seg" id="fColor">
+            <button type="button" data-v="mono" class="on">黑白</button>
+            <button type="button" data-v="color">彩色</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>份数</label>
+          <input type="number" id="fCopies" min="1" max="999" value="1">
+        </div>
+        <div class="field">
+          <label>打印质量</label>
+          <select id="fQuality">
+            <option value="normal">标准 200dpi（最快）</option>
+            <option value="high" selected>高清 300dpi（推荐）</option>
+            <option value="best">精细 400dpi（最慢）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>缩放</label>
+          <select id="fFit">
+            <option value="fit">适应纸张（等比）</option>
+            <option value="actual">原始尺寸（不缩放）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>页码范围</label>
+          <select id="fPageRange">
+            <option value="all">全部页</option>
+            <option value="odd">仅奇数页</option>
+            <option value="even">仅偶数页</option>
+            <option value="custom">自定义页码…</option>
+          </select>
+        </div>
+        <div class="field full" id="fPageRangeBox" hidden>
+          <label>具体页码</label>
+          <input type="text" id="fPageRangeText" placeholder="例如 1-3，或 1-3,5,8-10" maxlength="60" spellcheck="false">
+          <div class="hint">段落写法：<b>1-3</b> 前三页；<b>1-3,5</b> 再带上第 5 页；超出页数的会被忽略。</div>
+        </div>
+        <div class="field full">
+          <label>备注</label>
+          <input type="text" id="fNote" placeholder="可选，用来提醒这套设置的用途" maxlength="60">
+        </div>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="danger-ghost" id="btnDelPreset" style="margin-right:auto;">删除此预设</button>
+      <button type="button" id="btnCancelPreset">取消</button>
+      <button type="button" class="primary" id="btnSavePreset">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 文件浏览器 -->
+<dialog id="browserDlg">
+  <div class="dlg-head">📂 浏览文件<span class="hint" style="font-weight:400;margin-left:6px;" id="brSelInfo"></span></div>
+  <div class="browser-bar">
+    <button class="icon-btn" id="brUp" title="上一级">↑</button>
+    <button class="icon-btn" id="brRoot" title="此电脑">💽</button>
+    <input type="text" id="brPath" placeholder="输入目录路径后回车" spellcheck="false">
+    <button id="brGo">转到</button>
+    <button class="icon-btn" id="brRefresh" title="刷新当前目录（文件被增删改后点这里）">⟳</button>
+    <span class="br-sort">
+      <span class="hint">排序</span>
+      <select id="brSort" title="选择排序依据">
+        <option value="name">名称</option>
+        <option value="size">大小</option>
+        <option value="mtime">修改时间</option>
+        <option value="kind">类型</option>
+      </select>
+      <button class="icon-btn" id="brSortDir" title="当前升序，点击改降序">↑</button>
+    </span>
+  </div>
+  <div class="browser-body" id="brBody"></div>
+  <div class="dlg-foot">
+    <span class="hint" id="brCount" style="margin-right:auto;"></span>
+    <button id="brAddFolder">加入整个文件夹</button>
+    <button class="primary" id="brAddSelected">加入选中 (0)</button>
+    <button id="brClose">关闭</button>
+  </div>
+</dialog>
+
+<!-- 解压预览 -->
+<dialog id="archiveDlg">
+  <div class="dlg-head">🗜 解压预览 <span class="hint" id="arcTitle" style="font-weight:400;margin-left:4px;"></span></div>
+  <div class="arc-bar">
+    <label class="chk"><input type="checkbox" id="arcAll"> 全选可打印文件</label>
+    <input type="search" id="arcSearch" placeholder="搜索包内文件名…">
+    <span class="hint" id="arcInfo" style="margin-left:auto"></span>
+  </div>
+  <div class="arc-body" id="arcBody"></div>
+  <div class="dlg-foot">
+    <span class="hint" id="arcCount" style="margin-right:auto;"></span>
+    <button id="arcCancel">取消</button>
+    <button class="primary" id="arcExtract">解压并加入 (0)</button>
+  </div>
+</dialog>
+
+<!-- 管理纸张 -->
+<dialog id="paperDlg">
+  <div class="dlg-head">📐 管理纸张<span class="hint" id="paperDlgSub" style="font-weight:400;margin-left:6px;"></span></div>
+  <div class="dlg-body">
+    <div class="hint" style="margin-bottom:10px;">
+      勾选的纸张会出现在预设的纸张下拉框里。不常用的（照片、信封、海报尺寸）可以取消勾选，列表会短很多。
+    </div>
+    <div class="paper-tools">
+      <input type="search" id="paperSearch" placeholder="搜索纸张名称，例如 发票 / A4">
+      <button class="tiny" id="paperPickCommon">只留常用</button>
+      <button class="tiny" id="paperPickAll">全选</button>
+      <button class="tiny" id="paperPickNone">全不选</button>
+    </div>
+    <div class="paper-list" id="paperList"></div>
+  </div>
+  <div class="dlg-foot">
+    <button class="danger-ghost" id="paperReset" style="margin-right:auto;">恢复默认</button>
+    <button id="paperClose">取消</button>
+    <button class="primary" id="paperSave">保存</button>
+  </div>
+</dialog>
+
+<!-- 单个文件的打印调整（在预设基础上改） -->
+<dialog id="fileDlg">
+  <div class="dlg-head">✎ 单独调整 <span class="hint" id="fileDlgSub" style="font-weight:400;margin-left:4px;"></span></div>
+  <div class="dlg-body">
+    <div class="hint" style="margin-bottom:12px;line-height:1.7;">
+      这里只改这一个文件的参数，其他文件不受影响。留空/恢复就是回到跟随预设。
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label>纸张</label>
+        <select id="gPaper"></select>
+        <div class="hint" id="gPaperHint"></div>
+      </div>
+      <div class="field">
+        <label>方向</label>
+        <div class="seg" id="gOrientation">
+          <button type="button" data-v="portrait">纵向</button>
+          <button type="button" data-v="landscape">横向</button>
+          <button type="button" data-v="auto" title="按每页内容的长短边自动选方向">自动</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>双面</label>
+        <div class="seg" id="gDuplex">
+          <button type="button" data-v="simplex">单面</button>
+          <button type="button" data-v="long">长边</button>
+          <button type="button" data-v="short">短边</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>颜色</label>
+        <div class="seg" id="gColor">
+          <button type="button" data-v="mono">黑白</button>
+          <button type="button" data-v="color">彩色</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>份数</label>
+        <input type="number" id="gCopies" min="1" max="999" value="1">
+      </div>
+      <div class="field">
+        <label>打印质量</label>
+        <select id="gQuality">
+          <option value="normal">标准 200dpi（最快）</option>
+          <option value="high" selected>高清 300dpi（推荐）</option>
+          <option value="best">精细 400dpi（最慢）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>缩放</label>
+        <select id="gFit">
+          <option value="fit">适应纸张（等比）</option>
+          <option value="actual">原始尺寸（不缩放）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>页码范围</label>
+        <select id="gPageRange">
+          <option value="all">全部页</option>
+          <option value="odd">仅奇数页</option>
+          <option value="even">仅偶数页</option>
+          <option value="custom">自定义页码…</option>
+        </select>
+      </div>
+      <div class="field full" id="gPageRangeBox" hidden>
+        <label>具体页码</label>
+        <input type="text" id="gPageRangeText" placeholder="例如 1-3，或 1-3,5,8-10" maxlength="60" spellcheck="false">
+      </div>
+    </div>
+  </div>
+  <div class="dlg-foot">
+    <button class="danger-ghost" id="gReset" style="margin-right:auto;">恢复跟随预设</button>
+    <button id="gCancel">取消</button>
+    <button class="primary" id="gSave">应用到这个文件</button>
+  </div>
+</dialog>
+
+<!-- 默认目录 -->
+<dialog id="dirDlg">
+  <div class="dlg-head">📌 默认目录</div>
+  <div class="dlg-body">
+    <div class="hint" style="margin-bottom:12px;line-height:1.7;">
+      设置后，每次启动软件会自动把这个目录里的可打印文件载入待打印列表（不递归子文件夹）。<br>
+      想换目录时也可以先浏览到这里，再点「用当前目录」。
+    </div>
+    <div class="field">
+      <label>目录路径</label>
+      <input type="text" id="dirPath" placeholder="例如 D:\日常打印" spellcheck="false">
+    </div>
+    <label class="chk" style="margin-top:12px;">
+      <input type="checkbox" id="dirAuto" checked> 启动软件时自动载入该目录
+    </label>
+  </div>
+  <div class="dlg-foot">
+    <button class="danger-ghost" id="dirClear" style="margin-right:auto;">清除默认</button>
+    <button id="dirBrowse">浏览…</button>
+    <button id="dirCancel">取消</button>
+    <button class="primary" id="dirSave">保存</button>
+  </div>
+</dialog>
+
+<!-- 打印确认 -->
+<dialog id="confirmDlg">
+  <div class="dlg-head">⚠ 确认打印</div>
+  <div class="dlg-body">
+    <ul class="confirm-list" id="confirmList"></ul>
+    <div class="hint" style="margin-top:12px;">
+      确认后文件会直接送往打印机，请检查纸张和份数。
+    </div>
+  </div>
+  <div class="dlg-foot">
+    <button id="btnConfirmCancel">返回</button>
+    <button class="primary" id="btnConfirmGo">确认，开始打印</button>
+  </div>
+</dialog>
+
+<!-- 预览 -->
+<dialog id="previewDlg">
+  <div class="dlg-head">🔍 版面预览 <span class="hint" id="previewTitle" style="font-weight:400;margin-left:4px;"></span></div>
+  <div class="preview-wrap">
+    <div class="preview-canvas" id="previewCanvas"><span class="spinner"></span></div>
+    <div class="preview-side" id="previewSide"></div>
+  </div>
+  <div class="dlg-foot">
+    <button id="btnPreviewClose">关闭</button>
+  </div>
+</dialog>
+
+<!-- 软件更新 -->
+<dialog id="updateDlg" tabindex="-1">
+  <div class="dlg-head">⬆ 软件更新 <span class="hint" id="updHeadHint" style="font-weight:400;margin-left:6px;"></span></div>
+  <div class="dlg-body">
+    <div class="upd-hero">
+      <div class="upd-ver">
+        <div><small>当前</small><b id="updCurrent">v1.4.0</b></div>
+        <div class="upd-arrow">→</div>
+        <div><small>最新</small><b id="updLatest">—</b></div>
+      </div>
+      <div class="upd-state" id="updState">正在检查…</div>
+    </div>
+
+    <div class="upd-notes-wrap" id="updNotesWrap" hidden>
+      <div class="upd-label">更新说明 <span class="hint" id="updMeta"></span></div>
+      <pre class="upd-notes" id="updNotes"></pre>
+    </div>
+
+    <div class="upd-progress" id="updProgress" hidden>
+      <div class="bar"><i id="updBar"></i></div>
+      <div class="upd-prog-text" id="updProgText"></div>
+    </div>
+
+    <details class="upd-settings" id="updSettings">
+      <summary>更新设置</summary>
+      <div class="upd-form">
+        <label>更新源
+          <input type="text" id="updRepo" spellcheck="false"
+            placeholder="owner/repo 或 https://…/version.json">
+        </label>
+        <div class="hint" id="updRepoHint">
+          填 GitHub 仓库（如 <code>jxy/print-station</code>）就走 Releases；也可以填自己放 version.json 的地址。
+        </div>
+        <label>访问令牌（私有仓库才要）
+          <input type="password" id="updToken" spellcheck="false" autocomplete="off"
+            placeholder="不填就不带认证">
+        </label>
+        <label class="chk"><input type="checkbox" id="updAuto"> 启动时自动检查（每 6 小时最多一次）</label>
+        <div class="upd-form-foot">
+          <span class="hint" id="updSavedHint"></span>
+          <button class="tiny" id="updSave">保存设置</button>
+        </div>
+      </div>
+    </details>
+  </div>
+  <div class="dlg-foot">
+    <button class="ghost tiny" id="updPage" hidden>打开发布页</button>
+    <button class="ghost tiny" id="updSkip" hidden>跳过这个版本</button>
+    <span style="margin-left:auto"></span>
+    <button id="updCheck">检查更新</button>
+    <button class="primary" id="updInstall" disabled>下载并安装</button>
+    <button id="updClose">关闭</button>
+  </div>
+</dialog>
+
+<!-- 任务进度 -->
+<div class="overlay" id="jobOverlay">
+  <div class="job-card">
+    <h3 id="jobTitle"><span class="spinner"></span> 正在准备</h3>
+    <div class="job-phase" id="jobPhase">—</div>
+    <div class="bar"><i id="jobBar"></i></div>
+    <div class="job-stats" id="jobStats"></div>
+    <div class="job-log" id="jobLog"></div>
+    <div class="job-foot">
+      <button class="danger-ghost" id="btnCancelJob">取消任务</button>
+      <button class="ghost" id="btnReport" style="display:none;">导出报告</button>
+      <button class="primary" id="btnCloseJob">完成</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

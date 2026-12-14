@@ -1,0 +1,32 @@
+# ---- 运行时数据：绝不能进仓库 ----
+# 预设里存着打印机名，ui.json 存着默认目录，session/history 存着打印过的文件路径
+/data/
+/dist/data/
+/update/
+/.cache/
+/dist/.cache/
+*.log
+print-station.log
+update-error.txt
+
+# ---- 构建产物 ----
+/build/
+/dist/
+/release/
+*.spec
+__pycache__/
+*.pyc
+*.pyo
+
+# ---- 版本快照（体积大，走 Release 附件）----
+/releases/
+
+# ---- 编辑器 / 系统 ----
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# 开发用的 CDP 测试计划：里面有本机绝对路径，不公开
+/tests/plan*.json
+/tests/cdp.js
