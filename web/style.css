@@ -1461,3 +1461,6 @@ table.files .col-tune { width: 34px; padding: 0 2px; text-align: center; }
 
 /* dialog 自己接住初始焦点，别让「更新设置」的 summary 一打开就描边 */
 #updateDlg:focus { outline: none; }
+
+/* 更新设置默认收起，只有没配更新源时才显示 */
+.upd-settings[hidden] { display: none; }

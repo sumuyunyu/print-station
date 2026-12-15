@@ -1999,6 +1999,11 @@
     $("updAuto").checked = info.autoCheck !== false;
     $("updToken").placeholder = info.hasToken ? "已保存令牌（留空不改）" : "不填就不带认证";
 
+    // 更新源已经配好（导出包预置了仓库）就不对用户露出设置区，只在没配时才显示
+    const hasSource = !!String(info.repo || "").trim();
+    $("updSettings").hidden = hasSource;
+    if (!hasSource) $("updSettings").open = true;
+
     const state = $("updState");
     state.className = "upd-state";
 

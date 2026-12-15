@@ -254,7 +254,7 @@ class UpdateService(object):
             "notes": notes,
             "pageUrl": d.get("html_url") or ("https://github.com/%s/releases" % repo),
             "asset": picked,
-            "source": "GitHub · %s" % repo,
+            "source": "GitHub Releases",
             "prerelease": bool(d.get("prerelease")),
         }
 

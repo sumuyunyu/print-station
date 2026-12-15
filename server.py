@@ -43,7 +43,7 @@ from engine import archive, convert, devmode, history, jobs, presets, printing, 
 # ---- 版本 ----
 APP_NAME = "批量打印工作台"
 APP_CODE = "PrintStation"
-APP_VERSION = "1.4.1"
+APP_VERSION = "1.4.2"
 APP_DATE = "2026-12-15"
 APP_VERSION_TEXT = "%s v%s (%s)" % (APP_CODE, APP_VERSION, APP_DATE)
 # 更新源：GitHub 仓库 owner/repo（公开仓库不用 token），或 https://…/version.json
