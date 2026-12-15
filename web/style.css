@@ -1464,3 +1464,71 @@ table.files .col-tune { width: 34px; padding: 0 2px; text-align: center; }
 
 /* 更新设置默认收起，只有没配更新源时才显示 */
 .upd-settings[hidden] { display: none; }
+
+/* ---------------- 更新对话框：自动检查 --------------- */
+.upd-auto-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 11px;
+  font-size: 12.5px;
+  color: var(--text-2);
+  cursor: pointer;
+  user-select: none;
+}
+.upd-auto-row .hint { margin-left: 3px; font-size: 11.5px; color: var(--muted); }
+
+/* ---------------- 预设面板：折叠成侧栏 ---------------- */
+.presets-panel.collapsed { width: 42px !important; }
+.presets-panel.collapsed .panel-head,
+.presets-panel.collapsed .preset-list { display: none; }
+.presets-panel.collapsed .preset-rail { display: flex; }
+.preset-rail {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  cursor: pointer;
+  color: var(--text-2);
+  user-select: none;
+}
+.preset-rail:hover { color: var(--brand); }
+.rail-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: #fff;
+  color: inherit;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  font-family: inherit;
+}
+.rail-text {
+  writing-mode: vertical-rl;
+  letter-spacing: 3px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.fold-btn { padding-left: 7px; padding-right: 7px; font-weight: 700; }
+
+/* ---------------- 首次使用导引 ---------------- */
+.guide-dlg { width: 640px; }
+.guide-lead { font-size: 12.5px; color: var(--text-2); margin-bottom: 11px; }
+.guide-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.guide-steps li { display: flex; gap: 12px; align-items: flex-start; }
+.gs-ic {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--brand-soft);
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+}
+.guide-steps b { display: block; font-size: 13px; margin-bottom: 2px; }
+.guide-steps p { margin: 0; font-size: 12px; line-height: 1.65; color: var(--text-2); }
+.guide-foot-hint { margin-top: 14px; font-size: 11.5px; color: var(--muted); }

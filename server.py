@@ -43,7 +43,7 @@ from engine import archive, convert, devmode, history, jobs, presets, printing, 
 # ---- 版本 ----
 APP_NAME = "批量打印工作台"
 APP_CODE = "PrintStation"
-APP_VERSION = "1.4.2"
+APP_VERSION = "1.5.0"
 APP_DATE = "2026-12-15"
 APP_VERSION_TEXT = "%s v%s (%s)" % (APP_CODE, APP_VERSION, APP_DATE)
 # 更新源：GitHub 仓库 owner/repo（公开仓库不用 token），或 https://…/version.json
@@ -413,6 +413,8 @@ class Handler(BaseHTTPRequestHandler):
             "autoLoadDir": ui.get("autoLoadDir", True),
             "presetWidth": ui.get("presetWidth", 372),
             "presetCompact": ui.get("presetCompact", False),
+            "presetCollapsed": ui.get("presetCollapsed", False),
+            "guideSeen": ui.get("guideSeen", False),
             "printed": HIST.marks(),
             "historyCount": len(HIST.all()),
             "session": SESS.info(),
@@ -706,11 +708,16 @@ class Handler(BaseHTTPRequestHandler):
                                              bool(body.get("autoLoadDir")))
             self._send_json({"ok": True, "prefs": prefs})
             return
+        if "guideSeen" in body:
+            prefs = UI_PREFS.set_guide_seen(bool(body.get("guideSeen")))
+            self._send_json({"ok": True, "prefs": prefs})
+            return
         self._send_json({"ok": True, "prefs": UI_PREFS.get()})
 
     def _api_prefs_layout(self):
         body = self._json_body()
-        prefs = UI_PREFS.set_layout(body.get("presetWidth"), body.get("presetCompact"))
+        prefs = UI_PREFS.set_layout(body.get("presetWidth"), body.get("presetCompact"),
+                                    body.get("presetCollapsed"))
         self._send_json({"ok": True, "prefs": prefs})
 
     # ------------------------------------------------------------ 上次清单

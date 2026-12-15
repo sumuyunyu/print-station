@@ -145,6 +145,11 @@ class PresetStore(object):
                 if k in payload:
                     base[k] = payload[k]
             base["id"] = pid
+            cand = (str(base.get("name") or "").strip() or "未命名预设")[:40]
+            for other in self._data["presets"]:
+                if other.get("id") != pid and \
+                        str(other.get("name") or "").strip().casefold() == cand.casefold():
+                    raise ValueError("已有同名预设「%s」，换个名字吧" % other.get("name"))
             self._data["presets"] = [p for p in self._data["presets"] if p["id"] != pid]
             self._data["presets"].append(base)
             self._normalize()
@@ -195,7 +200,8 @@ class UiPrefs(object):
         self.path = path
         self._lock = threading.RLock()
         self._data = {"paperVisible": {}, "paperPinned": [], "defaultDir": "", "autoLoadDir": True,
-                      "presetWidth": 372, "presetCompact": False}
+                      "presetWidth": 372, "presetCompact": False,
+                      "presetCollapsed": False, "guideSeen": False}
         self.load()
 
     def load(self):
@@ -212,6 +218,8 @@ class UiPrefs(object):
                             "autoLoadDir": bool(raw.get("autoLoadDir", True)),
                             "presetWidth": _clamp_width(raw.get("presetWidth")),
                             "presetCompact": bool(raw.get("presetCompact", False)),
+                            "presetCollapsed": bool(raw.get("presetCollapsed", False)),
+                            "guideSeen": bool(raw.get("guideSeen", False)),
                         }
                 except Exception:
                     pass
@@ -231,14 +239,24 @@ class UiPrefs(object):
                     "defaultDir": self._data["defaultDir"],
                     "autoLoadDir": bool(self._data["autoLoadDir"]),
                     "presetWidth": int(self._data.get("presetWidth") or 372),
-                    "presetCompact": bool(self._data.get("presetCompact"))}
+                    "presetCompact": bool(self._data.get("presetCompact")),
+                    "presetCollapsed": bool(self._data.get("presetCollapsed")),
+                    "guideSeen": bool(self._data.get("guideSeen"))}
 
-    def set_layout(self, width=None, compact=None):
+    def set_layout(self, width=None, compact=None, collapsed=None):
         with self._lock:
             if width is not None:
                 self._data["presetWidth"] = _clamp_width(width)
             if compact is not None:
                 self._data["presetCompact"] = bool(compact)
+            if collapsed is not None:
+                self._data["presetCollapsed"] = bool(collapsed)
+            self.save()
+            return self.get()
+
+    def set_guide_seen(self, seen=True):
+        with self._lock:
+            self._data["guideSeen"] = bool(seen)
             self.save()
             return self.get()
 

@@ -31,6 +31,8 @@
     tab: "work",
     presetWidth: 372,
     presetCompact: false,
+    presetCollapsed: false,
+    guideSeen: false,
     session: { count: 0, ts: 0, timeText: "" },
     version: "",
     versionText: "",
@@ -86,6 +88,8 @@
     S.versionText = d.versionText || "";
     S.presetWidth = d.presetWidth || 372;
     S.presetCompact = !!d.presetCompact;
+    S.presetCollapsed = !!d.presetCollapsed;
+    S.guideSeen = !!d.guideSeen;
     if (!S.activeId || !S.presets.some((p) => p.id === S.activeId)) {
       S.activeId = S.defaultId || (S.presets[0] && S.presets[0].id) || "";
     }
@@ -213,7 +217,8 @@
     const cur = f.presetId || "";
     const base = activePreset();
     const own = cur ? S.presets.find((p) => p.id === cur) : null;
-    const following = base ? presetName(base) : "跟随当前预设";
+    const baseName = base ? presetName(base) : "";
+    const following = baseName ? "跟随：" + baseName : "跟随当前预设";
     const opts = ['<option value="">' + esc(following) + "</option>"];
     orderedPresets().forEach((p) => {
       opts.push('<option value="' + esc(p.id) + '"' + (p.id === cur ? " selected" : "") + ">" +
@@ -224,7 +229,7 @@
     }
     const tip = cur
       ? "这个文件单独用：" + presetName(own || { name: "（预设已删除）" })
-      : "跟随当前预设：" + following + "\n点这里可以给这个文件单独换一套";
+      : "跟随当前预设" + (baseName ? "：" + baseName : "") + "\n点这里可以给这个文件单独换一套";
     return '<select class="fp-select' + (cur ? " on" : "") + '" data-role="fp" title="' +
       esc(tip) + '">' + opts.join("") + "</select>";
   }
@@ -1258,6 +1263,13 @@
   async function savePreset() {
     const name = $("fName").value.trim();
     if (!name) { toast("给预设起个名字吧", true); $("fName").focus(); return; }
+    const draftId = S.draft.id || "";
+    if (S.presets.some((p) => p.id !== draftId &&
+        String(p.name || "").trim().toLowerCase() === name.toLowerCase())) {
+      toast("已有同名预设「" + name + "」，换个名字吧", true);
+      $("fName").focus();
+      return;
+    }
     const paperSel = $("fPaper");
     const opt = paperSel.selectedOptions && paperSel.selectedOptions[0];
     const pageRange = $("fPageRange").value;
@@ -1615,8 +1627,14 @@
   function applyPresetLayout() {
     const panel = $("presetsPanel");
     if (!panel) return;
+    const collapsed = !!S.presetCollapsed;
     const w = Math.max(250, Math.min(580, parseInt(S.presetWidth, 10) || 372));
-    panel.style.width = w + "px";
+    panel.style.width = collapsed ? "42px" : w + "px";
+    panel.classList.toggle("collapsed", collapsed);
+    const sizer = $("presetSizer");
+    if (sizer) sizer.style.display = collapsed ? "none" : "";
+    const rail = $("presetRail");
+    if (rail) rail.hidden = !collapsed;
     panel.classList.toggle("compact", !!S.presetCompact);
     const b = $("btnCompact");
     if (b) {
@@ -1630,7 +1648,8 @@
 
   async function saveLayout() {
     try {
-      await post("/api/prefs/layout", { presetWidth: S.presetWidth, presetCompact: S.presetCompact });
+      await post("/api/prefs/layout", { presetWidth: S.presetWidth, presetCompact: S.presetCompact,
+        presetCollapsed: !!S.presetCollapsed });
     } catch (e) { /* 忽略 */ }
   }
 
@@ -1997,6 +2016,7 @@
 
     $("updRepo").value = info.repo || "";
     $("updAuto").checked = info.autoCheck !== false;
+    $("updAutoTop").checked = info.autoCheck !== false;
     $("updToken").placeholder = info.hasToken ? "已保存令牌（留空不改）" : "不填就不带认证";
 
     // 更新源已经配好（导出包预置了仓库）就不对用户露出设置区，只在没配时才显示
@@ -2165,6 +2185,7 @@
         configured: d.prefs.configured,
       });
       $("updToken").value = "";
+      $("updAutoTop").checked = d.prefs.autoCheck !== false;
       $("updSavedHint").textContent = "已保存：" + d.prefs.sourceHint;
       renderUpdateDialog();
       if (d.prefs.configured) checkUpdate(true);
@@ -2195,6 +2216,39 @@
     UPD.autoTimer = setTimeout(() => checkUpdate(false), 2200);
   }
 
+  async function saveAutoCheck(on) {
+    try {
+      const d = await post("/api/update/prefs", { autoCheck: !!on });
+      S.update = Object.assign(updateInfo(), { autoCheck: d.prefs.autoCheck });
+      $("updAuto").checked = d.prefs.autoCheck !== false;
+      $("updAutoTop").checked = d.prefs.autoCheck !== false;
+      toast(d.prefs.autoCheck ? "已开启自动检查更新" : "已关闭自动检查更新");
+      if (d.prefs.autoCheck) autoCheckUpdate();
+    } catch (e) {
+      toast(e.message, true);
+      $("updAutoTop").checked = !on;
+      $("updAuto").checked = !on;
+    }
+  }
+
+  /* ---------------- 首次使用导引 ---------------- */
+  function openGuide() {
+    const dlg = $("guideDlg");
+    if (!dlg) return;
+    $("chkGuideNever").checked = true;
+    if (!dlg.open) dlg.showModal();
+    dlg.focus();
+  }
+
+  async function closeGuide() {
+    const never = $("chkGuideNever").checked;
+    if ($("guideDlg").open) $("guideDlg").close();
+    if (never && !S.guideSeen) {
+      S.guideSeen = true;
+      try { await post("/api/prefs", { guideSeen: true }); } catch (e) { /* 忽略 */ }
+    }
+  }
+
   /* ---------------- 事件绑定 ---------------- */
   function bind() {
     initDropZone();
@@ -2206,6 +2260,7 @@
     $("updCheck").onclick = () => checkUpdate(true);
     $("updInstall").onclick = onUpdatePrimary;
     $("updSave").onclick = saveUpdatePrefs;
+    $("updAutoTop").onchange = () => saveAutoCheck($("updAutoTop").checked);
     $("updSkip").onclick = skipUpdateVersion;
     $("updPage").onclick = () => {
       const u = (UPD.data || {}).pageUrl;
@@ -2380,6 +2435,18 @@
     };
     initPresetSizer();
 
+    $("btnFold").onclick = () => {
+      S.presetCollapsed = true;
+      applyPresetLayout();
+      saveLayout();
+    };
+    $("presetRail").onclick = () => {
+      S.presetCollapsed = false;
+      applyPresetLayout();
+      saveLayout();
+    };
+    $("btnGuide").onclick = openGuide;
+    $("btnGuideStart").onclick = closeGuide;
     $("btnNewPreset").onclick = () => openPresetDialog(null);
     $("btnSavePreset").onclick = savePreset;
     $("btnCancelPreset").onclick = () => $("presetDlg").close();
@@ -2441,7 +2508,7 @@
     document.addEventListener("keydown", (ev) => {
       if (ev.key === "Escape") {
         ["presetDlg", "confirmDlg", "previewDlg", "browserDlg", "archiveDlg", "paperDlg", "dirDlg",
-         "updateDlg", "fileDlg"].forEach((id) => {
+         "updateDlg", "fileDlg", "guideDlg"].forEach((id) => {
           const d = $(id);
           if (d.open) d.close();
         });
@@ -2477,6 +2544,7 @@
       try {
         if (new URLSearchParams(location.search).get("tab") === "history") switchTab("history");
       } catch (e) { /* 忽略 */ }
+      if (!S.guideSeen) setTimeout(openGuide, 500);
     }).catch((e) => toast("初始化失败：" + e.message, true));
   });
 

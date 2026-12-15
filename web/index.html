@@ -11,14 +11,15 @@
 <header>
   <div class="brand">
     <div class="logo">🖨</div>
-    <div>批量打印工作台<small id="brandSub">Batch Print Station · v1.4.2</small></div>
+    <div>批量打印工作台<small id="brandSub">Batch Print Station · v1.5.0</small></div>
   </div>
   <div class="header-right">
     <span><span class="dot"></span><span id="printerHint">正在连接…</span></span>
     <button class="ver-btn" id="btnVersion" title="检查更新 / 关于版本">
-      <span id="verText">v1.4.2</span>
+      <span id="verText">v1.5.0</span>
       <span class="upd-dot" id="updDot" hidden></span>
     </button>
+    <button class="ghost tiny" id="btnGuide" title="使用说明">?</button>
     <button class="ghost tiny" id="btnReload" title="重新读取打印机与预设">刷新</button>
     <button class="ghost tiny" id="btnQuit" title="停止本地服务并关闭">退出</button>
   </div>
@@ -90,6 +91,11 @@
       <div class="spacer"></div>
       <button class="ghost tiny" id="btnCompact" title="紧凑显示：卡片变小，把空间让给文件列表">紧凑</button>
       <button class="tiny" id="btnNewPreset">+ 新建</button>
+      <button class="ghost tiny fold-btn" id="btnFold" title="收起预设面板，变成侧边栏">»</button>
+    </div>
+    <div class="preset-rail" id="presetRail" title="展开打印预设" hidden>
+      <button class="rail-btn" id="btnUnfold" title="展开预设面板">«</button>
+      <span class="rail-text">打印预设</span>
     </div>
     <div class="preset-list" id="presetList"></div>
   </aside>
@@ -420,12 +426,17 @@
   <div class="dlg-body">
     <div class="upd-hero">
       <div class="upd-ver">
-        <div><small>当前</small><b id="updCurrent">v1.4.2</b></div>
+        <div><small>当前</small><b id="updCurrent">v1.5.0</b></div>
         <div class="upd-arrow">→</div>
         <div><small>最新</small><b id="updLatest">—</b></div>
       </div>
       <div class="upd-state" id="updState">正在检查…</div>
     </div>
+
+    <label class="chk upd-auto-row" title="关闭后仍可手动点「检查更新」">
+      <input type="checkbox" id="updAutoTop"> 自动检查更新
+      <span class="hint">启动时自动查一次，每 6 小时最多一次</span>
+    </label>
 
     <div class="upd-notes-wrap" id="updNotesWrap" hidden>
       <div class="upd-label">更新说明 <span class="hint" id="updMeta"></span></div>
@@ -466,6 +477,45 @@
     <button id="updCheck">检查更新</button>
     <button class="primary" id="updInstall" disabled>下载并安装</button>
     <button id="updClose">关闭</button>
+  </div>
+</dialog>
+
+<!-- 首次使用导引 -->
+<dialog id="guideDlg" class="guide-dlg" tabindex="-1">
+  <div class="dlg-head">👋 欢迎使用「批量打印工作台」</div>
+  <div class="dlg-body">
+    <div class="guide-lead">一共四步，一分钟就能上手：</div>
+    <ol class="guide-steps">
+      <li>
+        <div class="gs-ic">📂</div>
+        <div><b>选择要打印的文件</b>
+          <p>点「浏览文件 / 文件夹」挑文件或整个文件夹，也可以直接把文件拖进左侧列表；常用目录可以设成「默认目录」，下次打开自动载入。</p>
+        </div>
+      </li>
+      <li>
+        <div class="gs-ic">🎛</div>
+        <div><b>挑一套打印预设</b>
+          <p>右侧是打印预设（纸张、方向、双面、颜色、份数等），带 ★ 的是默认预设。某个文件需要单独设置，点它那一行的 ✎ 单独调，不影响其他文件。</p>
+        </div>
+      </li>
+      <li>
+        <div class="gs-ic">👁</div>
+        <div><b>先看预览，再打印</b>
+          <p>点「预览首页」确认版面；方向选「自动」会按内容长短边自动用横纸或竖纸。拿不准就先勾「演练模式」：完整走一遍流程但不真出纸。</p>
+        </div>
+      </li>
+      <li>
+        <div class="gs-ic">🗂</div>
+        <div><b>打印日志与重打</b>
+          <p>打过哪些文件、成功与否都在顶部「打印日志」里，可一键重新打印；软件误关后，重新打开时也能用「恢复上次清单」找回之前选好的文件。</p>
+        </div>
+      </li>
+    </ol>
+    <div class="guide-foot-hint">以后想再看这份说明，点右上角的「?」就行。</div>
+  </div>
+  <div class="dlg-foot">
+    <label class="chk" style="margin-right:auto;"><input type="checkbox" id="chkGuideNever" checked> 以后不再自动显示</label>
+    <button class="primary" id="btnGuideStart">开始使用</button>
   </div>
 </dialog>
 
