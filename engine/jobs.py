@@ -239,7 +239,7 @@ class PrintJob(object):
             "打印机: %s" % p.get("printer"),
             "预设: %s" % p.get("name", "(未命名)"),
             "规格: %s / %s / %s / %s / %s 份 / %s" % (
-                p.get("paper"), "横向" if p.get("orientation") == "landscape" else "纵向",
+                p.get("paper"), {"landscape": "横向", "auto": "自动"}.get(p.get("orientation"), "纵向"),
                 {"simplex": "单面", "long": "双面(长边)", "short": "双面(短边)"}.get(p.get("duplex"), "单面"),
                 "彩色" if p.get("color") == "color" else "黑白",
                 p.get("copies", 1),

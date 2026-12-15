@@ -66,7 +66,7 @@ def main():
 
     ver = args.version or app_version()
     if not args.repo or "/" not in args.repo:
-        print("缺 --repo owner/repo（例如 --repo jxy/print-station）")
+        print("缺 --repo owner/repo（例如 --repo sumuyunyu/print-station）")
         return 2
     tag = "v%s" % ver
     stage = os.path.join(os.path.abspath(args.dir), tag)

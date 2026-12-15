@@ -957,7 +957,7 @@
     if (!p) return "未选择预设";
     const parts = [
       p.paper,
-      p.orientation === "landscape" ? "横向" : "纵向",
+      ORIENT_TEXT[p.orientation] || "纵向",
       { simplex: "单面", long: "双面·长边", short: "双面·短边" }[p.duplex] || "单面",
       p.color === "color" ? "彩色" : "黑白",
       (p.copies || 1) + "份",
@@ -987,7 +987,7 @@
       box.innerHTML = orderedPresets().map((p) => {
         const badges = [
           '<span class="hi">' + esc(p.paper) + '</span>',
-          '<span>' + (p.orientation === "landscape" ? "横向" : "纵向") + '</span>',
+          '<span>' + (ORIENT_TEXT[p.orientation] || "纵向") + '</span>',
           '<span>' + ({ simplex: "单面", long: "双面·长边", short: "双面·短边" }[p.duplex] || "单面") + '</span>',
           '<span class="' + (p.color === "color" ? "hi" : "mono") + '">' + (p.color === "color" ? "彩色" : "黑白") + '</span>',
           '<span>' + (p.copies || 1) + ' 份</span>',
@@ -1714,7 +1714,7 @@
     if (p.name) return p.name;
     const bits = [
       p.paper || "",
-      p.orientation === "landscape" ? "横向" : "纵向",
+      ORIENT_TEXT[p.orientation] || "纵向",
       { simplex: "单面", long: "双面长边", short: "双面短边" }[p.duplex] || "单面",
       p.color === "color" ? "彩色" : "黑白",
       (p.copies || 1) + "份",
@@ -1729,7 +1729,7 @@
     const bits = [
       p.name || "",
       p.paper || "",
-      p.orientation === "landscape" ? "横向" : "纵向",
+      ORIENT_TEXT[p.orientation] || "纵向",
       { simplex: "单面", long: "双面长边", short: "双面短边" }[p.duplex] || "单面",
       p.color === "color" ? "彩色" : "黑白",
       (p.copies || 1) + " 份",

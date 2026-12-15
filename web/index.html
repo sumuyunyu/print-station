@@ -11,12 +11,12 @@
 <header>
   <div class="brand">
     <div class="logo">🖨</div>
-    <div>批量打印工作台<small id="brandSub">Batch Print Station · v1.4.0</small></div>
+    <div>批量打印工作台<small id="brandSub">Batch Print Station · v1.4.1</small></div>
   </div>
   <div class="header-right">
     <span><span class="dot"></span><span id="printerHint">正在连接…</span></span>
     <button class="ver-btn" id="btnVersion" title="检查更新 / 关于版本">
-      <span id="verText">v1.4.0</span>
+      <span id="verText">v1.4.1</span>
       <span class="upd-dot" id="updDot" hidden></span>
     </button>
     <button class="ghost tiny" id="btnReload" title="重新读取打印机与预设">刷新</button>
@@ -420,7 +420,7 @@
   <div class="dlg-body">
     <div class="upd-hero">
       <div class="upd-ver">
-        <div><small>当前</small><b id="updCurrent">v1.4.0</b></div>
+        <div><small>当前</small><b id="updCurrent">v1.4.1</b></div>
         <div class="upd-arrow">→</div>
         <div><small>最新</small><b id="updLatest">—</b></div>
       </div>
@@ -445,7 +445,7 @@
             placeholder="owner/repo 或 https://…/version.json">
         </label>
         <div class="hint" id="updRepoHint">
-          填 GitHub 仓库（如 <code>jxy/print-station</code>）就走 Releases；也可以填自己放 version.json 的地址。
+          填 GitHub 仓库（如 <code>sumuyunyu/print-station</code>）就走 Releases；也可以填自己放 version.json 的地址。
         </div>
         <label>访问令牌（私有仓库才要）
           <input type="password" id="updToken" spellcheck="false" autocomplete="off"
