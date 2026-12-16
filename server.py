@@ -43,8 +43,8 @@ from engine import archive, convert, devmode, history, jobs, presets, printing, 
 # ---- 版本 ----
 APP_NAME = "批量打印工作台"
 APP_CODE = "PrintStation"
-APP_VERSION = "1.5.0"
-APP_DATE = "2026-12-15"
+APP_VERSION = "1.5.1"
+APP_DATE = "2026-12-16"
 APP_VERSION_TEXT = "%s v%s (%s)" % (APP_CODE, APP_VERSION, APP_DATE)
 # 更新源：GitHub 仓库 owner/repo（公开仓库不用 token），或 https://…/version.json
 # 打包给别人用之前在这里填成你的仓库，界面上也能改
@@ -856,16 +856,21 @@ class Handler(BaseHTTPRequestHandler):
                 per_file[os.path.abspath(str(p)).lower()] = one
 
         # 单文件「编辑」后的临时参数（在预设基础上改的），优先级高于上面按 id 指的预设
+        # 允许只带改动的字段（例如只在列表里改了份数），先并到该文件原本的预设上再清洗
         raw_overrides = body.get("overrides")
         if isinstance(raw_overrides, dict):
             for p, ov in raw_overrides.items():
                 if not p or not isinstance(ov, dict):
                     continue
-                one = presets.normalize_preset(ov)
+                key = os.path.abspath(str(p)).lower()
+                base_one = per_file.get(key) or preset
+                merged = dict(base_one)
+                merged.update(ov)
+                one = presets.normalize_preset(merged)
                 one["printer"] = one.get("printer") or printer
                 if one["printer"] not in names:
                     continue
-                per_file[os.path.abspath(str(p)).lower()] = one
+                per_file[key] = one
 
         with JOB_LOCK:
             cur = JOB["current"]

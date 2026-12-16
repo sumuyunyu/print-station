@@ -278,6 +278,61 @@
       esc(tip) + '">✎</button>';
   }
 
+  /* ---------------- 打印份数（列表里直接改，等同单独调整里的份数） ---------------- */
+  function basePresetForFile(f) {
+    if (f && f.presetId) {
+      const own = S.presets.find((p) => p.id === f.presetId);
+      if (own) return own;
+    }
+    return basePresetFor();
+  }
+
+  function copiesOfPreset(p) {
+    const n = parseInt(p && p.copies, 10);
+    return Number.isFinite(n) ? Math.max(1, Math.min(999, n)) : 1;
+  }
+
+  function effectiveCopies(f) {
+    const hasOv = f && f.override && f.override.copies != null;
+    return copiesOfPreset(hasOv ? f.override : basePresetForFile(f));
+  }
+
+  function copiesOverridden(f) {
+    if (!f || !f.override || f.override.copies == null) return false;
+    return copiesOfPreset(f.override) !== copiesOfPreset(basePresetForFile(f));
+  }
+
+  function copiesCell(f) {
+    const n = effectiveCopies(f);
+    const base = basePresetForFile(f);
+    const baseN = copiesOfPreset(base);
+    const isOv = copiesOverridden(f);
+    const baseName = base && base.name ? "预设「" + base.name + "」" : "当前预设";
+    const tip = isOv
+      ? "这个文件单独打印 " + n + " 份（" + baseName + "是 " + baseN + " 份）\n点数字直接改，改回 " + baseN + " 即恢复跟随预设"
+      : "打印份数：" + n + " 份\n点数字直接改，只影响这个文件（等同于单独调整里的份数）";
+    return '<span class="copies-edit"><input class="copies-inp' + (isOv ? " on" : "") +
+      '" type="number" min="1" max="999" step="1" inputmode="numeric" data-role="copies" value="' + n +
+      '" title="' + esc(tip) + '" aria-label="打印份数"><span class="copies-unit">份</span></span>';
+  }
+
+  function setFileCopies(i, n) {
+    const f = S.files[i];
+    if (!f) return false;
+    const baseN = copiesOfPreset(basePresetForFile(f));
+    const cur = Object.assign({}, f.override || {});
+    if (n === baseN && Object.keys(cur).every((k) => k === "copies")) {
+      delete f.override;
+    } else {
+      cur.copies = n;
+      f.override = cur;
+    }
+    renderFiles();
+    renderSummary();
+    saveSessionSoon();
+    return true;
+  }
+
   async function openFileDialog(i) {
     const f = S.files[i];
     if (!f) return;
@@ -375,7 +430,8 @@
         '<td><div class="fname"><span class="kind-tag kind-' + esc(f.kind) + '">' + kindLabel(f.kind) + '</span>' +
         '<span class="txt" title="' + esc(label) + '">' + esc(label) + printedTag(f) +
         '<span class="sub"> · ' + esc(where) + '</span></span></div></td>' +
-        '<td class="num">' + pages + '</td>' +
+        '<td class="col-copies">' + copiesCell(f) + '</td>' +
+        '<td class="num col-pages">' + pages + '</td>' +
         '<td class="num">' + esc(f.sizeText) + '</td>' +
         '<td class="col-preset">' + presetSelectHtml(f) + '</td>' +
         '<td class="col-tune">' + tuneCell(f) + '</td>' +
@@ -386,6 +442,7 @@
       '<table class="files"><thead><tr>' +
       '<th class="col-check"></th>' +
       '<th data-sort="name" class="sortable">文件名' + sortArrow("name") + '</th>' +
+      '<th class="col-copies" title="打印份数：点数字直接改，只影响这个文件">份数</th>' +
       '<th data-sort="pages" class="sortable" style="text-align:right">页数' + sortArrow("pages") + '</th>' +
       '<th data-sort="size" class="sortable" style="text-align:right">大小' + sortArrow("size") + '</th>' +
       '<th class="col-preset">打印预设</th>' +
@@ -427,6 +484,43 @@
         tune.addEventListener("click", (ev) => {
           ev.stopPropagation();
           openFileDialog(i);
+        });
+      }
+      const cp = tr.querySelector('input[data-role="copies"]');
+      if (cp) {
+        const orig = effectiveCopies(S.files[i]);
+        cp.dataset.orig = String(orig);
+        const stop = (ev) => ev.stopPropagation();
+        cp.addEventListener("click", stop);
+        cp.addEventListener("dblclick", stop);
+        cp.addEventListener("mousedown", stop);
+        // 滚轮在数字框上只滚列表，不误改份数
+        cp.addEventListener("wheel", (ev) => {
+          if (document.activeElement === cp) {
+            ev.preventDefault();
+            cp.blur();
+          }
+        }, { passive: false });
+        cp.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter") { ev.preventDefault(); cp.blur(); }
+          else if (ev.key === "Escape") { cp.value = cp.dataset.orig; cp.blur(); }
+        });
+        cp.addEventListener("change", () => {
+          const raw = cp.value.trim();
+          const n = Number(raw);
+          if (!raw || !Number.isFinite(n) || Math.floor(n) !== n || n < 1 || n > 999) {
+            toast("份数请填 1–999 的整数", true);
+            cp.value = cp.dataset.orig;
+            return;
+          }
+          if (n === Number(cp.dataset.orig)) { cp.value = String(n); return; }
+          setFileCopies(i, n);
+          const f2 = S.files[i];
+          if (copiesOverridden(f2)) {
+            toast("这个文件单独打印 " + n + " 份");
+          } else {
+            toast("份数已跟随预设（" + copiesOfPreset(basePresetForFile(f2)) + " 份）");
+          }
         });
       }
     });
@@ -1449,7 +1543,7 @@
       if (!f || f.pages === r.pages) return;
       f.pages = r.pages;
       const tr = document.querySelector('#fileList tr[data-i="' + S.files.indexOf(f) + '"]');
-      const cell = tr && tr.querySelectorAll("td")[2];
+      const cell = tr && tr.querySelector("td.col-pages");
       if (cell) cell.textContent = r.pages;
       changed = true;
     });
@@ -1539,7 +1633,7 @@
           file.pages = total;
           const i = S.files.indexOf(file);
           const tr = document.querySelector('#fileList tr[data-i="' + i + '"]');
-          const cell = tr && tr.querySelectorAll("td")[2];
+          const cell = tr && tr.querySelector("td.col-pages");
           if (cell) cell.textContent = total;
         }
       }

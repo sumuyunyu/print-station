@@ -1306,6 +1306,40 @@ table.files .col-preset { width: 178px; min-width: 160px; padding-left: 4px; }
 }
 
 /* ---------------- 单文件调整 ---------------- */
+table.files .col-copies { width: 66px; padding: 4px 4px; text-align: right; white-space: nowrap; }
+td.col-copies { text-align: right; }
+.copies-edit { display: inline-flex; align-items: center; gap: 2px; justify-content: flex-end; }
+.copies-inp {
+  width: 40px;
+  height: 22px;
+  padding: 0 4px;
+  text-align: right;
+  font-family: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  -moz-appearance: textfield;
+}
+.copies-inp::-webkit-outer-spin-button,
+.copies-inp::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.copies-inp:hover { border-color: var(--line); background: #fff; }
+.copies-inp:focus {
+  outline: none;
+  border-color: #93b4f5;
+  background: #fff;
+  color: var(--text);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, .12);
+}
+.copies-inp.on {
+  color: var(--brand-2);
+  font-weight: 700;
+  background: var(--brand-soft);
+  border-color: #b6cdf5;
+}
+.copies-unit { color: var(--muted); font-size: 11px; }
 table.files .col-tune { width: 34px; padding: 0 2px; text-align: center; }
 
 .tune-btn {
