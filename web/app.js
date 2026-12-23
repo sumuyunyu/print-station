@@ -14,7 +14,7 @@
     files: [],
     draft: null,
     job: null,
-    jobClock: null,        // 计时锚点 {elapsed, at}，两次轮询之间本地平滑走秒
+    jobClock: null,        // 计时锚点 {elapsed, at}，进行中按整秒步进，结束时用服务端精确值
     pollTimer: null,
     pollGen: 0,
     capsCache: {},
@@ -1491,6 +1491,7 @@
     $("confirmDlg").close();
     try {
       const d = await post("/api/print", pendingPrint);
+      S.jobClock = null;
       S.job = d.job;
       syncJobClock(d.job);
       S.logShown = 0;
@@ -1512,7 +1513,17 @@
   }
 
   function syncJobClock(j) {
-    S.jobClock = { elapsed: Number(j && j.elapsed) || 0, at: performance.now() };
+    const now = performance.now();
+    const server = Number(j && j.elapsed) || 0;
+    const running = j && (j.phase === "preparing" || j.phase === "printing");
+    const c = S.jobClock;
+    let elapsed = server;
+    if (running && c) {
+      // 正常打印/转换时服务端可能被 GDI/COM 占住，轮询间隔会拉长到 1~2 秒；
+      // 以服务端耗时为锚点本机继续走秒，同时保证本地已经走到的整秒不倒退。
+      elapsed = Math.max(server, c.elapsed + (now - c.at) / 1000);
+    }
+    S.jobClock = { elapsed: elapsed, at: now };
   }
 
   function jobElapsedNow() {
@@ -1523,24 +1534,33 @@
     if (!running) return server;
     const c = S.jobClock;
     if (!c) return server;
-    // 打印/转换时服务端可能被 GDI/COM 占住，轮询间隔会拉长到 1~2 秒；
-    // 以最后一次拿到的服务端 elapsed 为锚点，本地按真实时间平滑走秒，收到新值再校准。
     return Math.max(server, c.elapsed + (performance.now() - c.at) / 1000);
   }
 
+  /* 进行中按整秒步进显示；结束（完成/取消/出错）后显示精确到 0.1 秒的总耗时 */
+  function jobElapsedText(j) {
+    const running = j && (j.phase === "preparing" || j.phase === "printing");
+    const sec = jobElapsedNow();
+    return running ? String(Math.floor(sec)) : sec.toFixed(1);
+  }
+
   function startJobTicker() {
-    if (S.jobTick) clearInterval(S.jobTick);
-    S.jobTick = setInterval(() => {
+    stopJobTicker();
+    const tick = () => {
+      S.jobTick = null;
       const el = $("jobElapsed");
-      if (!el) return;
       const j = S.job;
-      if (!j || (j.phase !== "preparing" && j.phase !== "printing")) return;
-      el.textContent = jobElapsedNow().toFixed(1);
-    }, 100);
+      if (!el || !j || (j.phase !== "preparing" && j.phase !== "printing")) return;
+      el.textContent = jobElapsedText(j);
+      // 对齐到下一个整秒边界再刷新，秒数准点 +1，不做 0.1 秒连续滚动
+      const frac = jobElapsedNow() % 1;
+      S.jobTick = setTimeout(tick, Math.max(50, (1 - frac) * 1000 + 20));
+    };
+    S.jobTick = setTimeout(tick, 150);
   }
 
   function stopJobTicker() {
-    if (S.jobTick) { clearInterval(S.jobTick); S.jobTick = null; }
+    if (S.jobTick) { clearTimeout(S.jobTick); S.jobTick = null; }
   }
 
   function startPolling() {
@@ -1625,7 +1645,7 @@
       (badFiles ? "<span style='color:#d92d20'>失败 <b>" + badFiles + "</b></span>" : "") +
       "<span>已打印页 <b>" + j.pagesDone + "</b> / " + (j.totalPages || "?") + "</span>" +
       (j.copies > 1 ? "<span>份数 <b>" + j.copies + "</b></span>" : "") +
-      "<span>耗时 <b id=\"jobElapsed\">" + jobElapsedNow().toFixed(1) + "</b> 秒</span>";
+      "<span>耗时 <b id=\"jobElapsed\">" + jobElapsedText(j) + "</b> 秒</span>";
 
     const rows = (j.results || []).map((r) => {
       const name = String(r.file).split(/[\\/]/).pop();
