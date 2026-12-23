@@ -14,7 +14,9 @@
     files: [],
     draft: null,
     job: null,
+    jobClock: null,        // 计时锚点 {elapsed, at}，两次轮询之间本地平滑走秒
     pollTimer: null,
+    pollGen: 0,
     capsCache: {},
     logShown: 0,
     previewPage: 1,
@@ -1490,6 +1492,7 @@
     try {
       const d = await post("/api/print", pendingPrint);
       S.job = d.job;
+      syncJobClock(d.job);
       S.logShown = 0;
       openJobPanel();
       startPolling();
@@ -1505,18 +1508,61 @@
     $("jobBar").className = "";
     S.logShown = 0;
     renderJob();
+    startJobTicker();
+  }
+
+  function syncJobClock(j) {
+    S.jobClock = { elapsed: Number(j && j.elapsed) || 0, at: performance.now() };
+  }
+
+  function jobElapsedNow() {
+    const j = S.job;
+    if (!j) return 0;
+    const running = j.phase === "preparing" || j.phase === "printing";
+    const server = Number(j.elapsed) || 0;
+    if (!running) return server;
+    const c = S.jobClock;
+    if (!c) return server;
+    // 打印/转换时服务端可能被 GDI/COM 占住，轮询间隔会拉长到 1~2 秒；
+    // 以最后一次拿到的服务端 elapsed 为锚点，本地按真实时间平滑走秒，收到新值再校准。
+    return Math.max(server, c.elapsed + (performance.now() - c.at) / 1000);
+  }
+
+  function startJobTicker() {
+    if (S.jobTick) clearInterval(S.jobTick);
+    S.jobTick = setInterval(() => {
+      const el = $("jobElapsed");
+      if (!el) return;
+      const j = S.job;
+      if (!j || (j.phase !== "preparing" && j.phase !== "printing")) return;
+      el.textContent = jobElapsedNow().toFixed(1);
+    }, 100);
+  }
+
+  function stopJobTicker() {
+    if (S.jobTick) { clearInterval(S.jobTick); S.jobTick = null; }
   }
 
   function startPolling() {
     stopPolling();
-    S.pollTimer = setInterval(async () => {
+    const gen = S.pollGen;
+    // 串行轮询：上一次返回后再排下一次，避免服务端响应慢时多个请求并发、
+    // 旧快照后到把耗时/进度覆盖回更早的值
+    const tick = async () => {
+      if (gen !== S.pollGen) return;
+      S.pollTimer = null;
+      let d = null;
       try {
-        const d = await get("/api/job");
-        if (!d.job) return;
+        d = await get("/api/job");
+      } catch (e) { d = null; }
+      if (gen !== S.pollGen) return;
+      if (d && d.job) {
         S.job = d.job;
+        syncJobClock(d.job);
         renderJob();
         syncPageCounts(d.job.results);
         if (["done", "cancelled", "error"].indexOf(d.job.phase) >= 0) {
+          stopJobTicker();
           stopPolling();
           $("btnCloseJob").disabled = false;
           $("btnCancelJob").style.display = "none";
@@ -1525,13 +1571,17 @@
           // 打了新的东西：刷新"已打印"标记，日志页开着就整体刷新
           refreshPrintedMarks();
           if (S.tab === "history") loadHistory();
+          return;
         }
-      } catch (e) { /* 忽略瞬时错误 */ }
-    }, 700);
+      }
+      if (gen === S.pollGen) S.pollTimer = setTimeout(tick, 700);
+    };
+    S.pollTimer = setTimeout(tick, 700);
   }
 
   function stopPolling() {
-    if (S.pollTimer) { clearInterval(S.pollTimer); S.pollTimer = null; }
+    S.pollGen++;
+    if (S.pollTimer) { clearTimeout(S.pollTimer); S.pollTimer = null; }
   }
 
   /* 把任务里算出来的页数回填到文件列表，免得一直显示"待转换" */
@@ -1575,7 +1625,7 @@
       (badFiles ? "<span style='color:#d92d20'>失败 <b>" + badFiles + "</b></span>" : "") +
       "<span>已打印页 <b>" + j.pagesDone + "</b> / " + (j.totalPages || "?") + "</span>" +
       (j.copies > 1 ? "<span>份数 <b>" + j.copies + "</b></span>" : "") +
-      "<span>耗时 <b>" + (j.elapsed || 0) + "</b> 秒</span>";
+      "<span>耗时 <b id=\"jobElapsed\">" + jobElapsedNow().toFixed(1) + "</b> 秒</span>";
 
     const rows = (j.results || []).map((r) => {
       const name = String(r.file).split(/[\\/]/).pop();
@@ -2591,6 +2641,7 @@
       catch (e) { toast(e.message, true); }
     };
     $("btnCloseJob").onclick = () => {
+      stopJobTicker();
       $("jobOverlay").classList.remove("show");
       loadState().catch(() => {});
     };
